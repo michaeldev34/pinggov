@@ -4,234 +4,123 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Profile - Pingo</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: #ffffff;
-            color: #000000;
-        }
-        .header {
-            background-color: #ffcc00;
-            padding: 1rem;
-            text-align: center;
-        }
-        .nav {
-            background-color: #000000;
-            padding: 1rem;
-            text-align: center;
-        }
-        .nav a {
-            color: #ffcc00;
-            text-decoration: none;
-            margin: 0 1rem;
-            padding: 0.5rem 1rem;
-            border-radius: 5px;
-        }
-        .nav a:hover {
-            background-color: #ffcc00;
-            color: #000000;
-        }
-        .container {
-            max-width: 600px;
-            margin: 2rem auto;
-            padding: 1rem;
-        }
-        .form-card {
-            background-color: #f9f9f9;
-            padding: 2rem;
-            border-radius: 15px;
-            border-left: 6px solid #ffcc00;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
-        .form-group {
-            margin-bottom: 1.5rem;
-        }
-        label {
-            display: block;
-            font-weight: bold;
-            margin-bottom: 0.5rem;
-            color: #000000;
-        }
-        input[type="text"],
-        input[type="number"],
-        textarea,
-        select {
-            width: 100%;
-            padding: 0.7rem;
-            border: 2px solid #ddd;
-            border-radius: 5px;
-            font-size: 1rem;
-            box-sizing: border-box;
-        }
-        input:focus,
-        textarea:focus,
-        select:focus {
-            outline: none;
-            border-color: #ffcc00;
-        }
-        textarea {
-            min-height: 100px;
-            resize: vertical;
-        }
-        .btn {
-            background-color: #ffcc00;
-            color: #000000;
-            padding: 0.8rem 2rem;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 1rem;
-            font-weight: bold;
-            width: 100%;
-            margin-top: 1rem;
-        }
-        .btn:hover {
-            background-color: #e6b800;
-        }
-        .btn-secondary {
-            background-color: #666;
-            color: #fff;
-            margin-top: 0.5rem;
-        }
-        .btn-secondary:hover {
-            background-color: #555;
-        }
-        .alert {
-            padding: 1rem;
-            margin-bottom: 1rem;
-            border-radius: 5px;
-            background-color: #d4edda;
-            border: 1px solid #c3e6cb;
-            color: #155724;
-        }
-        .alert-error {
-            background-color: #f8d7da;
-            border-color: #f5c6cb;
-            color: #721c24;
-        }
-        .help-text {
-            font-size: 0.9rem;
-            color: #666;
-            margin-top: 0.3rem;
-        }
-        .location-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
-        }
-        .badge {
-            display: inline-block;
-            background-color: #000000;
-            color: #ffcc00;
-            padding: 0.3rem 0.8rem;
-            border-radius: 15px;
-            font-size: 0.9rem;
-            margin-bottom: 1rem;
-        }
-        .business-badge {
-            background-color: #ffcc00;
-            color: #000000;
-        }
-    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body>
-    <div class="header">
-        <h1>Pingo</h1>
-        <p>Edit Your Profile</p>
-    </div>
-    
-    <div class="nav">
-        <a href="/">Home</a>
-        <a href="/map">Map</a>
-        <a href="/forum">Forum</a>
-        <a href="/profile/{{ user.id }}">My Profile</a>
-        <a href="/logout">Logout</a>
-    </div>
-    
-    <div class="container">
-        {% with messages = get_flashed_messages() %}
-            {% if messages %}
-                {% for message in messages %}
-                    <div class="alert">{{ message }}</div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-        
-        <div class="form-card">
-            <h2>Edit Profile</h2>
-            
-            {% if user.user_type == 'business' %}
-                <span class="badge business-badge">Business Account</span>
-            {% else %}
-                <span class="badge">Personal Account</span>
-            {% endif %}
-            
-            <form method="POST" action="/edit-profile">
-                <div class="form-group">
-                    <label for="username">Username (cannot be changed)</label>
-                    <input type="text" id="username" value="{{ user.username }}" disabled>
-                    <div class="help-text">Your username is permanent</div>
+<body class="bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <a href="/" class="text-3xl font-bold bg-gradient-to-r from-yellow-400 to-yellow-600 bg-clip-text text-transparent">
+                    🌍 Pingo
+                </a>
+                <div class="flex items-center space-x-4">
+                    <a href="/map" class="text-gray-700 hover:text-yellow-600 transition font-medium">
+                        <i class="fas fa-map mr-2"></i>Map
+                    </a>
+                    <a href="/forum" class="text-gray-700 hover:text-yellow-600 transition font-medium">
+                        <i class="fas fa-comments mr-2"></i>Forum
+                    </a>
+                    <a href="/logout" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition font-medium">
+                        <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                    </a>
                 </div>
-                
-                <div class="form-group">
-                    <label for="email">Email (cannot be changed)</label>
-                    <input type="text" id="email" value="{{ user.email }}" disabled>
-                    <div class="help-text">Contact support to change your email</div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="py-12 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl mx-auto">
+            <div class="bg-white rounded-2xl shadow-2xl p-8 space-y-8">
+                <!-- Header -->
+                <div class="text-center space-y-2">
+                    <h1 class="text-4xl font-bold text-gray-900">Edit Your Profile</h1>
+                    <p class="text-gray-600">Update your information and preferences</p>
                 </div>
-                
-                {% if user.user_type == 'business' %}
-                <div class="form-group">
-                    <label for="business_name">Business Name</label>
-                    <input type="text" id="business_name" name="business_name" value="{{ user.business_name or '' }}" placeholder="Enter your business name">
-                </div>
-                
-                <div class="form-group">
-                    <label for="business_category">Business Category</label>
-                    <select id="business_category" name="business_category">
-                        <option value="">Select a category</option>
-                        <option value="Restaurant" {% if user.business_category == 'Restaurant' %}selected{% endif %}>Restaurant</option>
-                        <option value="Cafe" {% if user.business_category == 'Cafe' %}selected{% endif %}>Cafe</option>
-                        <option value="Bar" {% if user.business_category == 'Bar' %}selected{% endif %}>Bar</option>
-                        <option value="Retail" {% if user.business_category == 'Retail' %}selected{% endif %}>Retail</option>
-                        <option value="Fitness" {% if user.business_category == 'Fitness' %}selected{% endif %}>Fitness</option>
-                        <option value="Grocery" {% if user.business_category == 'Grocery' %}selected{% endif %}>Grocery</option>
-                        <option value="Services" {% if user.business_category == 'Services' %}selected{% endif %}>Services</option>
-                        <option value="Entertainment" {% if user.business_category == 'Entertainment' %}selected{% endif %}>Entertainment</option>
-                        <option value="Other" {% if user.business_category == 'Other' %}selected{% endif %}>Other</option>
-                    </select>
-                </div>
-                {% endif %}
-                
-                <div class="form-group">
-                    <label for="bio">Bio / Description</label>
-                    <textarea id="bio" name="bio" placeholder="Tell us about yourself...">{{ user.bio or '' }}</textarea>
-                    <div class="help-text">Share a bit about yourself or your business</div>
-                </div>
-                
-                <div class="form-group">
-                    <label>Location Coordinates</label>
-                    <div class="location-grid">
-                        <div>
-                            <input type="number" step="any" id="latitude" name="latitude" value="{{ user.latitude or '' }}" placeholder="Latitude">
-                            <div class="help-text">e.g., 52.5200</div>
+
+                <!-- Success Message -->
+                {% with messages = get_flashed_messages() %}
+                    {% if messages %}
+                        <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded">
+                            <div class="flex items-center space-x-3">
+                                <i class="fas fa-check-circle text-green-500 text-xl"></i>
+                                <div>
+                                    {% for message in messages %}
+                                        <p class="text-green-700 font-medium">{{ message }}</p>
+                                    {% endfor %}
+                                </div>
+                            </div>
                         </div>
-                        <div>
-                            <input type="number" step="any" id="longitude" name="longitude" value="{{ user.longitude or '' }}" placeholder="Longitude">
-                            <div class="help-text">e.g., 13.4050</div>
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Form -->
+                <form method="POST" class="space-y-6">
+                    <!-- Bio -->
+                    <div class="space-y-2">
+                        <label for="bio" class="block text-sm font-bold text-gray-900">
+                            <i class="fas fa-pen mr-2 text-yellow-500"></i>Bio
+                        </label>
+                        <textarea id="bio" name="bio" rows="4" placeholder="Tell us about yourself..."
+                            class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-yellow-500 transition">{{ user.bio or '' }}</textarea>
+                        <p class="text-sm text-gray-500">Share your interests and what makes you unique</p>
+                    </div>
+
+                    <!-- Location Section -->
+                    <div class="bg-blue-50 p-6 rounded-lg space-y-4">
+                        <h3 class="text-lg font-bold text-gray-900">
+                            <i class="fas fa-map-pin mr-2 text-blue-500"></i>Location
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="space-y-2">
+                                <label for="latitude" class="block text-sm font-bold text-gray-900">Latitude</label>
+                                <input type="number" id="latitude" name="latitude" step="0.0001" value="{{ user.latitude }}"
+                                    class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-yellow-500 transition">
+                            </div>
+                            <div class="space-y-2">
+                                <label for="longitude" class="block text-sm font-bold text-gray-900">Longitude</label>
+                                <input type="number" id="longitude" name="longitude" step="0.0001" value="{{ user.longitude }}"
+                                    class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-yellow-500 transition">
+                            </div>
                         </div>
                     </div>
-                    <div class="help-text" style="margin-top: 0.5rem;">
-                        📍 Your location determines which users and businesses you see nearby
+
+                    <!-- Business Section (if applicable) -->
+                    {% if user.user_type == 'business' %}
+                        <div class="bg-green-50 p-6 rounded-lg space-y-4">
+                            <h3 class="text-lg font-bold text-gray-900">
+                                <i class="fas fa-briefcase mr-2 text-green-500"></i>Business Information
+                            </h3>
+                            <div class="space-y-2">
+                                <label for="business_name" class="block text-sm font-bold text-gray-900">Business Name</label>
+                                <input type="text" id="business_name" name="business_name" placeholder="Your Business Name"
+                                    value="{{ user.business_name or '' }}"
+                                    class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-yellow-500 transition">
+                            </div>
+                            <div class="space-y-2">
+                                <label for="business_category" class="block text-sm font-bold text-gray-900">Category</label>
+                                <input type="text" id="business_category" name="business_category" placeholder="e.g., Restaurant, Cafe, Shop"
+                                    value="{{ user.business_category or '' }}"
+                                    class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-yellow-500 transition">
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <!-- Buttons -->
+                    <div class="flex flex-col sm:flex-row gap-4 pt-6">
+                        <button type="submit" class="flex-1 bg-gradient-to-r from-yellow-400 to-yellow-600 hover:from-yellow-500 hover:to-yellow-700 text-black font-bold py-3 px-4 rounded-lg transition transform hover:scale-105 flex items-center justify-center space-x-2">
+                            <i class="fas fa-save"></i>
+                            <span>Save Changes</span>
+                        </button>
+                        <a href="/profile/{{ user.id }}" class="flex-1 bg-gray-300 hover:bg-gray-400 text-black font-bold py-3 px-4 rounded-lg transition text-center flex items-center justify-center space-x-2">
+                            <i class="fas fa-times"></i>
+                            <span>Cancel</span>
+                        </a>
                     </div>
-                </div>
-                
-                <button type="submit" class="btn">💾 Save Changes</button>
-                <a href="/profile/{{ user.id }}" class="btn btn-secondary" style="text-decoration: none; display: block; text-align: center;">Cancel</a>
-            </form>
+                </form>
+            </div>
         </div>
     </div>
 </body>
 </html>
-

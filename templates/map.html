@@ -4,239 +4,149 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Map - Pingo</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: #ffffff;
-            color: #000000;
-        }
-        .header {
-            background-color: #ffcc00;
-            padding: 1rem;
-            text-align: center;
-        }
-        .nav {
-            background-color: #000000;
-            padding: 1rem;
-            text-align: center;
-        }
-        .nav a {
-            color: #ffcc00;
-            text-decoration: none;
-            margin: 0 1rem;
-            padding: 0.5rem 1rem;
-            border-radius: 5px;
-        }
-        .nav a:hover {
-            background-color: #ffcc00;
-            color: #000000;
-        }
-        #map {
-            height: 600px;
-            width: 100%;
-        }
-        .map-container {
-            padding: 1rem;
-        }
-        .controls {
-            background-color: #f9f9f9;
-            padding: 1rem;
-            margin-bottom: 1rem;
-            border-radius: 5px;
-            border-left: 4px solid #ffcc00;
-        }
-        .btn {
-            background-color: #ffcc00;
-            color: #000000;
-            padding: 0.5rem 1rem;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            margin-right: 0.5rem;
-        }
-        .btn:hover {
-            background-color: #e6b800;
-        }
-    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 </head>
-<body>
-    <div class="header">
-        <h1>Pingo</h1>
-        <p>Interactive Map - Discover Your Community</p>
-    </div>
-    
-    <div class="nav">
-        <a href="/">Home</a>
-        <a href="/forum">Forum</a>
-        <a href="/profile/1">Profile</a>
-        <a href="/logout">Logout</a>
-    </div>
-    
-    <div class="map-container">
-        <div class="controls">
-            <h3>Map Controls</h3>
-            <button class="btn" onclick="findMyLocation()">Find My Location</button>
-            <button class="btn" onclick="showNearbyUsers()">Show Nearby Users</button>
-            <button class="btn" onclick="showNearbyBusinesses()">Show Nearby Businesses</button>
-        </div>
-        
-        <div id="map"></div>
-    </div>
-    
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script>
-        // Initialize the map with user's stored location
-        var userLat = {{ user_lat }};
-        var userLng = {{ user_lng }};
-        var map = L.map('map').setView([userLat, userLng], 14);
-
-        // Add tile layer
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap contributors'
-        }).addTo(map);
-
-        var userMarker = null;
-        var nearbyMarkers = [];
-
-        // Show user's location marker on load
-        var userMarker = L.marker([userLat, userLng])
-            .addTo(map)
-            .bindPopup(`
-                <div>
-                    <h4>📍 {{ current_user.username }}</h4>
-                    <p>This is your registered location</p>
-                    <small>{{ current_user.bio or 'No bio available' }}</small>
+<body class="bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <a href="/" class="text-3xl font-bold bg-gradient-to-r from-yellow-400 to-yellow-600 bg-clip-text text-transparent">
+                    🌍 Pingo
+                </a>
+                <div class="flex items-center space-x-4">
+                    <a href="/forum" class="text-gray-700 hover:text-yellow-600 transition font-medium">
+                        <i class="fas fa-comments mr-2"></i>Forum
+                    </a>
+                    <a href="/profile/{{ session.get('user_id') }}" class="text-gray-700 hover:text-yellow-600 transition font-medium">
+                        <i class="fas fa-user mr-2"></i>Profile
+                    </a>
+                    <a href="/logout" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition font-medium">
+                        <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                    </a>
                 </div>
-            `)
-            .openPopup();
-        
+            </div>
+        </div>
+    </nav>
+
+    <div class="py-6 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto">
+            <!-- Controls -->
+            <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+                <h1 class="text-3xl font-bold text-gray-900 mb-4">
+                    <i class="fas fa-map mr-2 text-yellow-500"></i>Explore Your Area
+                </h1>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <button onclick="findMyLocation()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg transition flex items-center justify-center space-x-2">
+                        <i class="fas fa-location-arrow"></i>
+                        <span>Find My Location</span>
+                    </button>
+                    <button onclick="showNearbyUsers()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg transition flex items-center justify-center space-x-2">
+                        <i class="fas fa-users"></i>
+                        <span>Show Nearby Users</span>
+                    </button>
+                    <button onclick="showNearbyBusinesses()" class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 px-4 rounded-lg transition flex items-center justify-center space-x-2">
+                        <i class="fas fa-store"></i>
+                        <span>Show Nearby Businesses</span>
+                    </button>
+                </div>
+                <button onclick="clearNearbyMarkers()" class="mt-4 w-full bg-gray-400 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg transition">
+                    <i class="fas fa-times mr-2"></i>Clear Markers
+                </button>
+            </div>
+
+            <!-- Map -->
+            <div class="bg-white rounded-2xl shadow-lg overflow-hidden" style="height: 600px;">
+                <div id="map" style="width: 100%; height: 100%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let map;
+        let userMarker;
+        let nearbyMarkers = [];
+
+        function initMap() {
+            map = L.map('map').setView([40.7128, -74.0060], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+        }
+
         function findMyLocation() {
-            // Use stored user location instead of browser geolocation
-            map.setView([userLat, userLng], 16);
-            userMarker.openPopup();
-            alert(`Centered on your registered location: ${userLat.toFixed(4)}, ${userLng.toFixed(4)}`);
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    map.setView([lat, lng], 15);
+                    if (userMarker) map.removeLayer(userMarker);
+                    userMarker = L.marker([lat, lng], {
+                        icon: L.icon({
+                            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
+                            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                            iconSize: [25, 41],
+                            iconAnchor: [12, 41],
+                            popupAnchor: [1, -34],
+                            shadowSize: [41, 41]
+                        })
+                    }).addTo(map).bindPopup('<strong>Your Location</strong>');
+                });
+            }
         }
-        
+
         function showNearbyUsers() {
-            alert('Loading nearby users...');
-            console.log('showNearbyUsers called');
-
-            // Clear existing markers
             clearNearbyMarkers();
-
-            // Fetch real nearby users from API
             fetch('/api/nearby-users')
-                .then(response => {
-                    console.log('API response received:', response.status);
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
-                    }
-                    return response.json();
-                })
+                .then(r => r.json())
                 .then(users => {
-                    console.log('Users data:', users);
-                    console.log('Number of users:', users.length);
-
-                    if (users.length === 0) {
-                        alert('No nearby users found in your area.');
-                        return;
-                    }
-
-                    // Add markers for each user
-                    users.forEach(function(user, index) {
-                        console.log(`Adding marker ${index + 1} for user:`, user.username, 'at', user.latitude, user.longitude);
-
-                        // Create a simple marker with green color
-                        var marker = L.marker([user.latitude, user.longitude])
-                            .addTo(map)
-                            .bindPopup(`
-                                <div>
-                                    <h4>👤 ${user.username}</h4>
-                                    <p>${user.bio}</p>
-                                    <p>Rating: ${user.rating.toFixed(1)} ⭐</p>
-                                    <a href="/profile/${user.id}" target="_blank">View Profile</a>
-                                </div>
-                            `);
-
+                    users.forEach(user => {
+                        const marker = L.marker([user.latitude, user.longitude], {
+                            icon: L.icon({
+                                iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+                                shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                                iconSize: [25, 41],
+                                iconAnchor: [12, 41],
+                                popupAnchor: [1, -34],
+                                shadowSize: [41, 41]
+                            })
+                        }).addTo(map).bindPopup(`<strong>${user.username}</strong><br>${user.bio}`);
                         nearbyMarkers.push(marker);
                     });
-
-                    // Center map to show all markers
-                    if (users.length > 0) {
-                        var group = new L.featureGroup(nearbyMarkers);
-                        map.fitBounds(group.getBounds().pad(0.1));
-                    }
-
-                    alert(`✅ Added ${users.length} users to the map! Click on the markers to see details.`);
-                })
-                .catch(error => {
-                    console.error('Error fetching nearby users:', error);
-                    alert('❌ Error loading nearby users: ' + error.message);
                 });
         }
-        
+
         function showNearbyBusinesses() {
-            console.log('showNearbyBusinesses called');
-            // Clear existing markers
             clearNearbyMarkers();
-
-            // Fetch real nearby businesses from API
             fetch('/api/nearby-businesses')
-                .then(response => {
-                    console.log('Business API response received:', response.status);
-                    return response.json();
-                })
+                .then(r => r.json())
                 .then(businesses => {
-                    console.log('Businesses data:', businesses);
-                    console.log('Number of businesses:', businesses.length);
-                    businesses.forEach(function(business) {
-                        var marker = L.marker([business.latitude, business.longitude])
-                            .addTo(map)
-                            .bindPopup(`
-                                <div style="min-width: 200px;">
-                                    <b>🏪 ${business.business_name}</b><br>
-                                    <small>${business.business_category}</small><br>
-                                    <small>${business.bio}</small><br>
-                                    <small>Rating: ${'⭐'.repeat(Math.round(business.rating))} ${business.rating.toFixed(1)}</small><br>
-                                    <button onclick="window.location.href='/profile/${business.id}'" style="margin-top: 5px; padding: 5px 10px; background: #ffcc00; border: none; border-radius: 3px; cursor: pointer;">View Business</button>
-                                </div>
-                            `);
-
-                        // Custom icon for businesses
-                        var businessIcon = L.divIcon({
-                            className: 'business-marker',
-                            html: '<div style="background-color: #ff6600; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #000; display: flex; align-items: center; justify-content: center; font-size: 12px;">🏪</div>',
-                            iconSize: [20, 20],
-                            iconAnchor: [10, 10]
-                        });
-                        marker.setIcon(businessIcon);
-
+                    businesses.forEach(business => {
+                        const marker = L.marker([business.latitude, business.longitude], {
+                            icon: L.icon({
+                                iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+                                shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                                iconSize: [25, 41],
+                                iconAnchor: [12, 41],
+                                popupAnchor: [1, -34],
+                                shadowSize: [41, 41]
+                            })
+                        }).addTo(map).bindPopup(`<strong>${business.business_name}</strong><br>${business.business_category}`);
                         nearbyMarkers.push(marker);
                     });
-
-                    if (businesses.length === 0) {
-                        alert('No nearby businesses found in your area.');
-                    } else {
-                        alert(`Found ${businesses.length} nearby businesses! Check the map for pins.`);
-                    }
-                })
-                .catch(error => {
-                    console.error('Error fetching nearby businesses:', error);
-                    alert('Error loading nearby businesses. Please try again.');
                 });
         }
-        
+
         function clearNearbyMarkers() {
-            nearbyMarkers.forEach(function(marker) {
-                map.removeLayer(marker);
-            });
+            nearbyMarkers.forEach(marker => map.removeLayer(marker));
             nearbyMarkers = [];
         }
-        
-        // Map is ready - user location already shown
+
+        window.addEventListener('load', initMap);
     </script>
 </body>
 </html>
