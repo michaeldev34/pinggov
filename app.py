@@ -251,6 +251,31 @@ def get_forum_posts():
     return response.json()
 
 # 🌍 PRIVACY & LOCATION FUNCTIONS
+
+# Color palette for user privacy zones (each user gets a unique color)
+USER_COLORS = [
+    '#FF6B6B',  # Red
+    '#4ECDC4',  # Teal
+    '#45B7D1',  # Blue
+    '#FFA07A',  # Light Salmon
+    '#98D8C8',  # Mint
+    '#F7DC6F',  # Yellow
+    '#BB8FCE',  # Purple
+    '#85C1E2',  # Sky Blue
+    '#F8B88B',  # Peach
+    '#A8E6CF',  # Light Green
+    '#FFD3B6',  # Light Orange
+    '#FFAAA5',  # Light Red
+    '#AA96DA',  # Lavender
+    '#FCBAD3',  # Pink
+    '#A8D8EA'   # Light Blue
+]
+
+def get_user_color(user_id):
+    """Get a consistent color for a user based on their ID"""
+    user_index = int(user_id) % len(USER_COLORS)
+    return USER_COLORS[user_index]
+
 def calculate_distance(lat1, lon1, lat2, lon2):
     """Calculate distance between two coordinates in km using Haversine formula"""
     from math import radians, cos, sin, asin, sqrt
@@ -262,12 +287,13 @@ def calculate_distance(lat1, lon1, lat2, lon2):
     r = 6371  # Radius of earth in kilometers
     return c * r
 
-def get_privacy_zone(latitude, longitude, radius_km=2):
-    """Get privacy zone (green area) around a location - 2km default"""
+def get_privacy_zone(latitude, longitude, radius_km=2, color=None):
+    """Get privacy zone (colored area) around a location - 2km default"""
     return {
         'center': {'lat': latitude, 'lng': longitude},
         'radius_km': radius_km,
-        'radius_m': radius_km * 1000
+        'radius_m': radius_km * 1000,
+        'color': color or '#22c55e'
     }
 
 def is_within_range(user_lat, user_lng, target_lat, target_lng, range_km=5):
@@ -499,7 +525,7 @@ def edit_profile():
 @app.route('/api/nearby-users')
 @require_login
 def api_nearby_users():
-    """Get nearby users with privacy zones"""
+    """Get nearby users with privacy zones (no exact locations for privacy)"""
     try:
         current_user_id = session.get('user_id')
         current_user = get_current_user()
@@ -509,13 +535,27 @@ def api_nearby_users():
 
         users = get_nearby_users(exclude_user_id=current_user_id)
 
-        # Add privacy zones to each user
+        # Add privacy zones to each user (hide exact coordinates)
         users_with_zones = []
         for user in users:
             if is_within_range(current_user['latitude'], current_user['longitude'],
                              user['latitude'], user['longitude'], range_km=5):
-                user_data = user.copy()
-                user_data['privacy_zone'] = get_privacy_zone(user['latitude'], user['longitude'], radius_km=2)
+                user_data = {
+                    'id': user['id'],
+                    'username': user['username'],
+                    'bio': user['bio'],
+                    'rating': user['rating'],
+                    'user_type': user['user_type']
+                    # NOTE: latitude and longitude are NOT included for privacy
+                }
+                # Add privacy zone with user's unique color
+                color = get_user_color(user['id'])
+                user_data['privacy_zone'] = get_privacy_zone(
+                    user['latitude'],
+                    user['longitude'],
+                    radius_km=2,
+                    color=color
+                )
                 users_with_zones.append(user_data)
 
         return jsonify(users_with_zones)
@@ -525,7 +565,7 @@ def api_nearby_users():
 @app.route('/api/nearby-businesses')
 @require_login
 def api_nearby_businesses():
-    """Get nearby businesses with privacy zones"""
+    """Get nearby businesses with exact locations (no privacy zones)"""
     try:
         current_user = get_current_user()
 
@@ -534,16 +574,16 @@ def api_nearby_businesses():
 
         businesses = get_nearby_businesses()
 
-        # Add privacy zones to each business and filter by range
-        businesses_with_zones = []
+        # Return businesses with exact locations (they want to be found)
+        businesses_filtered = []
         for business in businesses:
             if is_within_range(current_user['latitude'], current_user['longitude'],
                              business['latitude'], business['longitude'], range_km=5):
                 business_data = business.copy()
-                business_data['privacy_zone'] = get_privacy_zone(business['latitude'], business['longitude'], radius_km=2)
-                businesses_with_zones.append(business_data)
+                # Businesses show exact location - no privacy zone needed
+                businesses_filtered.append(business_data)
 
-        return jsonify(businesses_with_zones)
+        return jsonify(businesses_filtered)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
