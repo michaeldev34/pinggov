@@ -1,4 +1,4 @@
-# PingGov - Local Social Discovery Platform
+# Pingo - Local Social Discovery Platform
 
 A geo-location based social and business discovery platform built with Flask. Connect with nearby users, discover local businesses, and join location-based discussions.
 
@@ -13,7 +13,7 @@ A geo-location based social and business discovery platform built with Flask. Co
 
 ## 🚀 Live Demo
 
-Visit the live application: [PingGov on Vercel](https://your-app-url.vercel.app)
+Visit the live application: [Pingo on Vercel](https://your-app-url.vercel.app)
 
 ## 🧪 Test Accounts
 
@@ -38,8 +38,8 @@ Visit the live application: [PingGov on Vercel](https://your-app-url.vercel.app)
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/pinggov.git
-   cd pinggov
+   git clone https://github.com/yourusername/pingo.git
+   cd pingo
    ```
 
 2. **Install dependencies**
@@ -66,7 +66,7 @@ This app is configured for easy deployment on Vercel:
 
 ### Step 1: Deploy to Vercel
 1. Go to [vercel.com](https://vercel.com) and sign in with GitHub
-2. Click "New Project" and import `michaeldev34/pinggov`
+2. Click "New Project" and import `michaeldev34/pingo`
 3. Set environment variables:
    ```
    SECRET_KEY=your-super-secret-key-here
@@ -93,7 +93,7 @@ Your app is ready with test data. Login with any test account and explore!
 ## 📁 Project Structure
 
 ```
-pinggov/
+pingo/
 ├── app.py                 # Main Flask application
 ├── create_test_users.py   # Script to populate test data
 ├── requirements.txt       # Python dependencies

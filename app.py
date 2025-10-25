@@ -76,9 +76,11 @@ def get_current_user():
 
 # 🎭 MOCK DATA for local development (when Supabase not configured)
 MOCK_USERS = [
-    {'id': '1', 'username': 'john_nyc', 'email': 'john@example.com', 'password': hash_password('password123'), 'user_type': 'person', 'latitude': 40.7589, 'longitude': -73.9851, 'bio': 'Love exploring NYC!', 'rating': 4.5},
-    {'id': '2', 'username': 'sarah_manhattan', 'email': 'sarah@example.com', 'password': hash_password('password123'), 'user_type': 'person', 'latitude': 40.7505, 'longitude': -73.9934, 'bio': 'Coffee enthusiast', 'rating': 4.8},
-    {'id': '3', 'username': 'joes_coffee', 'email': 'info@joescoffee.com', 'password': hash_password('business123'), 'user_type': 'business', 'latitude': 40.7614, 'longitude': -73.9776, 'business_name': "Joe's Coffee Shop", 'business_category': 'Restaurant', 'bio': 'Best coffee in NYC!', 'rating': 4.7}
+    {'id': '1', 'username': 'john_nyc', 'email': 'john@example.com', 'password': hash_password('password123'), 'user_type': 'person', 'latitude': 40.7589, 'longitude': -73.9851, 'bio': 'Love exploring NYC!', 'rating': 4.5, 'business_name': None, 'business_category': None},
+    {'id': '2', 'username': 'sarah_manhattan', 'email': 'sarah@example.com', 'password': hash_password('password123'), 'user_type': 'person', 'latitude': 40.7505, 'longitude': -73.9934, 'bio': 'Coffee enthusiast', 'rating': 4.8, 'business_name': None, 'business_category': None},
+    {'id': '3', 'username': 'joes_coffee', 'email': 'info@joescoffee.com', 'password': hash_password('business123'), 'user_type': 'business', 'latitude': 40.7614, 'longitude': -73.9776, 'business_name': "Joe's Coffee Shop", 'business_category': 'Restaurant', 'bio': 'Best coffee in NYC!', 'rating': 4.7},
+    {'id': '4', 'username': 'mike_brooklyn', 'email': 'mike@example.com', 'password': hash_password('password123'), 'user_type': 'person', 'latitude': 40.6782, 'longitude': -73.9442, 'bio': 'Brooklyn explorer', 'rating': 4.3, 'business_name': None, 'business_category': None},
+    {'id': '5', 'username': 'pizza_place', 'email': 'info@pizzaplace.com', 'password': hash_password('business123'), 'user_type': 'business', 'latitude': 40.7505, 'longitude': -73.9934, 'business_name': 'Pizza Palace', 'business_category': 'Restaurant', 'bio': 'Authentic Italian pizza', 'rating': 4.6}
 ]
 
 MOCK_POSTS = [
@@ -222,7 +224,7 @@ def get_forum_posts():
 # Routes
 @app.route('/health')
 def health():
-    return {'status': 'ok', 'message': 'PingGov is running!'}, 200
+    return {'status': 'ok', 'message': 'Pingo is running!'}, 200
 
 @app.route('/')
 def home():
@@ -357,7 +359,89 @@ def profile(user_id):
         flash('User not found')
         return redirect(url_for('home'))
 
-    return render_template('profile.html', user=user)
+    # Check if viewing own profile
+    is_own_profile = (session.get('user_id') == user_id)
+
+    return render_template('profile.html', user=user, is_own_profile=is_own_profile)
+
+@app.route('/edit-profile', methods=['GET', 'POST'])
+@require_login
+def edit_profile():
+    user_id = session.get('user_id')
+
+    # Get current user data
+    if not SUPABASE_CONNECTED:
+        user = next((user for user in MOCK_USERS if user['id'] == user_id), None)
+    else:
+        response = requests.get(
+            f'{SUPABASE_URL}/rest/v1/users?id=eq.{user_id}',
+            headers=SUPABASE_HEADERS
+        )
+        data = response.json()
+        user = data[0] if data else None
+
+    if not user:
+        flash('User not found')
+        return redirect(url_for('home'))
+
+    if request.method == 'POST':
+        # Get form data
+        bio = request.form.get('bio', '').strip()
+        latitude = request.form.get('latitude')
+        longitude = request.form.get('longitude')
+
+        # Business-specific fields
+        business_name = request.form.get('business_name', '').strip() if user['user_type'] == 'business' else None
+        business_category = request.form.get('business_category', '').strip() if user['user_type'] == 'business' else None
+
+        # Update user data
+        update_data = {
+            'bio': bio,
+        }
+
+        if latitude and longitude:
+            try:
+                update_data['latitude'] = float(latitude)
+                update_data['longitude'] = float(longitude)
+            except ValueError:
+                flash('Invalid coordinates')
+                return render_template('edit_profile.html', user=user)
+
+        if user['user_type'] == 'business':
+            if business_name:
+                update_data['business_name'] = business_name
+            if business_category:
+                update_data['business_category'] = business_category
+
+        # Update in database
+        if not SUPABASE_CONNECTED:
+            # Update mock data
+            for mock_user in MOCK_USERS:
+                if mock_user['id'] == user_id:
+                    mock_user.update(update_data)
+                    break
+        else:
+            # Update via Supabase REST API
+            response = requests.patch(
+                f'{SUPABASE_URL}/rest/v1/users?id=eq.{user_id}',
+                headers=SUPABASE_HEADERS,
+                json=update_data
+            )
+
+            if response.status_code not in [200, 204]:
+                flash('Failed to update profile')
+                return render_template('edit_profile.html', user=user)
+
+        # Update session data if location changed
+        if 'latitude' in update_data:
+            session['latitude'] = update_data['latitude']
+        if 'longitude' in update_data:
+            session['longitude'] = update_data['longitude']
+
+        flash('Profile updated successfully!')
+        return redirect(url_for('profile', user_id=user_id))
+
+    return render_template('edit_profile.html', user=user)
 
 @app.route('/api/nearby-users')
 @require_login
@@ -556,7 +640,7 @@ app_handler = app
 
 # Run locally and on Render
 if __name__ == '__main__':
-    print("🚀 Starting PingGov with Supabase - BLAZING FAST!")
+    print("🚀 Starting Pingo with Supabase - BLAZING FAST!")
     print(f"📡 Supabase URL: {SUPABASE_URL}")
 
     # Get port from environment (Render sets this)

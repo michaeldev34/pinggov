@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Forum - PingGov</title>
+    <title>Forum - Pingo</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -109,7 +109,7 @@
 </head>
 <body>
     <div class="header">
-        <h1>PingGov</h1>
+        <h1>Pingo</h1>
         <p>Local Community Forum</p>
     </div>
     
@@ -151,13 +151,15 @@
                 <div class="post">
                     <div class="post-header">
                         <span class="post-author">
-                            {% if post.user.user_type == 'business' %}
-                                🏪 {{ post.user.business_name or post.user.username }}
+                            {% if post.users and post.users.user_type == 'business' %}
+                                🏪 {{ post.users.business_name or post.users.username }}
+                            {% elif post.users %}
+                                👤 {{ post.users.username }}
                             {% else %}
-                                👤 {{ post.user.username }}
+                                👤 Unknown User
                             {% endif %}
                         </span>
-                        <span class="post-time">{{ post.timestamp.strftime('%B %d at %I:%M %p') }}</span>
+                        <span class="post-time">{{ post.created_at if post.created_at else 'Recently' }}</span>
                     </div>
                     <div class="post-content">
                         {{ post.content }}

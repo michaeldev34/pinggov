@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profile - PingGov</title>
+    <title>Profile - Pingo</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -117,11 +117,26 @@
             border-left: 4px solid #0066cc;
             margin-top: 1rem;
         }
+        .btn {
+            background-color: #ffcc00;
+            color: #000000;
+            padding: 0.7rem 1.5rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            font-weight: bold;
+            margin-top: 1rem;
+        }
+        .btn:hover {
+            background-color: #e6b800;
+        }
     </style>
 </head>
 <body>
     <div class="header">
-        <h1>PingGov</h1>
+        <h1>Pingo</h1>
         <p>User Profile</p>
     </div>
     
@@ -208,6 +223,12 @@
                     <br>
                     <small>This user is located in your area and visible on the map</small>
                 </div>
+            </div>
+            {% endif %}
+
+            {% if is_own_profile %}
+            <div style="text-align: center; margin-top: 2rem;">
+                <a href="/edit-profile" class="btn">✏️ Edit Profile</a>
             </div>
             {% endif %}
         </div>
