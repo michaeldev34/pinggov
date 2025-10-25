@@ -83,10 +83,32 @@ MOCK_USERS = [
     {'id': '5', 'username': 'pizza_place', 'email': 'info@pizzaplace.com', 'password': hash_password('business123'), 'user_type': 'business', 'latitude': 40.7505, 'longitude': -73.9934, 'business_name': 'Pizza Palace', 'business_category': 'Restaurant', 'bio': 'Authentic Italian pizza', 'rating': 4.6}
 ]
 
-MOCK_POSTS = [
-    {'id': '1', 'user_id': '1', 'content': 'Anyone know what\'s happening at Washington Square Park today?', 'latitude': 40.7589, 'longitude': -73.9851, 'created_at': '2025-01-27T10:00:00Z', 'users': {'username': 'john_nyc', 'user_type': 'person'}},
-    {'id': '2', 'user_id': '2', 'content': 'New coffee shop opened on 8th Ave! Great espresso ☕', 'latitude': 40.7505, 'longitude': -73.9934, 'created_at': '2025-01-27T09:00:00Z', 'users': {'username': 'sarah_manhattan', 'user_type': 'person'}}
-]
+MOCK_POSTS = []  # Will be populated after MOCK_USERS is defined
+
+# Initialize MOCK_POSTS with proper user relationships
+def init_mock_posts():
+    """Initialize mock posts with user data"""
+    global MOCK_POSTS
+    MOCK_POSTS = [
+        {
+            'id': '1',
+            'user_id': '1',
+            'content': 'Anyone know what\'s happening at Washington Square Park today?',
+            'latitude': 40.7589,
+            'longitude': -73.9851,
+            'created_at': '2025-01-27T10:00:00Z',
+            'users': {'username': 'john_nyc', 'user_type': 'person'}
+        },
+        {
+            'id': '2',
+            'user_id': '2',
+            'content': 'New coffee shop opened on 8th Ave! Great espresso ☕',
+            'latitude': 40.7505,
+            'longitude': -73.9934,
+            'created_at': '2025-01-27T09:00:00Z',
+            'users': {'username': 'sarah_manhattan', 'user_type': 'person'}
+        }
+    ]
 
 # Helper functions for database operations
 def create_user(username, email, password, user_type, latitude=None, longitude=None, bio=None, business_name=None, business_category=None):
@@ -183,15 +205,21 @@ def get_nearby_businesses():
     return response.json()
 
 def create_forum_post(user_id, content, latitude=None, longitude=None):
-    """Create forum post - ONE LINE!"""
+    """Create forum post with user data"""
     if not SUPABASE_CONNECTED:
+        # Get user data for the post
+        user = next((u for u in MOCK_USERS if u['id'] == user_id), None)
         post_data = {
             'id': str(uuid.uuid4()),
             'user_id': user_id,
             'content': content,
             'latitude': latitude,
             'longitude': longitude,
-            'created_at': datetime.utcnow().isoformat()
+            'created_at': datetime.utcnow().isoformat(),
+            'users': {
+                'username': user['username'] if user else 'Anonymous',
+                'user_type': user['user_type'] if user else 'person'
+            }
         }
         MOCK_POSTS.append(post_data)
         return post_data
@@ -221,6 +249,31 @@ def get_forum_posts():
         headers=SUPABASE_HEADERS
     )
     return response.json()
+
+# 🌍 PRIVACY & LOCATION FUNCTIONS
+def calculate_distance(lat1, lon1, lat2, lon2):
+    """Calculate distance between two coordinates in km using Haversine formula"""
+    from math import radians, cos, sin, asin, sqrt
+    lon1, lat1, lon2, lat2 = map(radians, [lon1, lat1, lon2, lat2])
+    dlon = lon2 - lon1
+    dlat = lat2 - lat1
+    a = sin(dlat/2)**2 + cos(lat1) * cos(lat2) * sin(dlon/2)**2
+    c = 2 * asin(sqrt(a))
+    r = 6371  # Radius of earth in kilometers
+    return c * r
+
+def get_privacy_zone(latitude, longitude, radius_km=2):
+    """Get privacy zone (green area) around a location - 2km default"""
+    return {
+        'center': {'lat': latitude, 'lng': longitude},
+        'radius_km': radius_km,
+        'radius_m': radius_km * 1000
+    }
+
+def is_within_range(user_lat, user_lng, target_lat, target_lng, range_km=5):
+    """Check if target is within range of user"""
+    distance = calculate_distance(user_lat, user_lng, target_lat, target_lng)
+    return distance <= range_km
 # Routes
 @app.route('/health')
 def health():
@@ -446,21 +499,51 @@ def edit_profile():
 @app.route('/api/nearby-users')
 @require_login
 def api_nearby_users():
-    # Get nearby users - ONE LINE!
+    """Get nearby users with privacy zones"""
     try:
         current_user_id = session.get('user_id')
+        current_user = get_current_user()
+
+        if not current_user:
+            return jsonify({'error': 'User not found'}), 404
+
         users = get_nearby_users(exclude_user_id=current_user_id)
-        return jsonify(users)
+
+        # Add privacy zones to each user
+        users_with_zones = []
+        for user in users:
+            if is_within_range(current_user['latitude'], current_user['longitude'],
+                             user['latitude'], user['longitude'], range_km=5):
+                user_data = user.copy()
+                user_data['privacy_zone'] = get_privacy_zone(user['latitude'], user['longitude'], radius_km=2)
+                users_with_zones.append(user_data)
+
+        return jsonify(users_with_zones)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/nearby-businesses')
 @require_login
 def api_nearby_businesses():
-    # Get nearby businesses - ONE LINE!
+    """Get nearby businesses with privacy zones"""
     try:
+        current_user = get_current_user()
+
+        if not current_user:
+            return jsonify({'error': 'User not found'}), 404
+
         businesses = get_nearby_businesses()
-        return jsonify(businesses)
+
+        # Add privacy zones to each business and filter by range
+        businesses_with_zones = []
+        for business in businesses:
+            if is_within_range(current_user['latitude'], current_user['longitude'],
+                             business['latitude'], business['longitude'], range_km=5):
+                business_data = business.copy()
+                business_data['privacy_zone'] = get_privacy_zone(business['latitude'], business['longitude'], radius_km=2)
+                businesses_with_zones.append(business_data)
+
+        return jsonify(businesses_with_zones)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
@@ -629,6 +712,14 @@ def init_database():
 
 # 🚀 SUPABASE VERSION - NO DATABASE INITIALIZATION NEEDED!
 # Supabase handles everything automatically!
+
+# Initialize mock posts
+def init_app():
+    """Initialize app with mock data"""
+    init_mock_posts()
+
+# Call initialization
+init_app()
 
 # For Vercel deployment - this is the entry point
 def handler(request):
