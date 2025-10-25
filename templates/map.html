@@ -101,9 +101,19 @@
 
         function showNearbyUsers() {
             clearNearbyMarkers();
+            console.log('Fetching nearby users...');
             fetch('/api/nearby-users')
-                .then(r => r.json())
+                .then(r => {
+                    console.log('Response status:', r.status);
+                    if (!r.ok) throw new Error(`HTTP error! status: ${r.status}`);
+                    return r.json();
+                })
                 .then(users => {
+                    console.log('Users received:', users);
+                    if (!users || users.length === 0) {
+                        alert('No nearby users found');
+                        return;
+                    }
                     users.forEach(user => {
                         const marker = L.marker([user.latitude, user.longitude], {
                             icon: L.icon({
@@ -117,14 +127,29 @@
                         }).addTo(map).bindPopup(`<strong>${user.username}</strong><br>${user.bio}`);
                         nearbyMarkers.push(marker);
                     });
+                    alert(`Found ${users.length} nearby users!`);
+                })
+                .catch(error => {
+                    console.error('Error fetching users:', error);
+                    alert('Error fetching nearby users: ' + error.message);
                 });
         }
 
         function showNearbyBusinesses() {
             clearNearbyMarkers();
+            console.log('Fetching nearby businesses...');
             fetch('/api/nearby-businesses')
-                .then(r => r.json())
+                .then(r => {
+                    console.log('Response status:', r.status);
+                    if (!r.ok) throw new Error(`HTTP error! status: ${r.status}`);
+                    return r.json();
+                })
                 .then(businesses => {
+                    console.log('Businesses received:', businesses);
+                    if (!businesses || businesses.length === 0) {
+                        alert('No nearby businesses found');
+                        return;
+                    }
                     businesses.forEach(business => {
                         const marker = L.marker([business.latitude, business.longitude], {
                             icon: L.icon({
@@ -138,6 +163,11 @@
                         }).addTo(map).bindPopup(`<strong>${business.business_name}</strong><br>${business.business_category}`);
                         nearbyMarkers.push(marker);
                     });
+                    alert(`Found ${businesses.length} nearby businesses!`);
+                })
+                .catch(error => {
+                    console.error('Error fetching businesses:', error);
+                    alert('Error fetching nearby businesses: ' + error.message);
                 });
         }
 
