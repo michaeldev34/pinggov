@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>Map - Pingo</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -81,6 +84,9 @@
     </div>
 
     <script>
+        // Force cache bust - add timestamp to prevent caching
+        const CACHE_BUST = new Date().getTime();
+
         let map;
         let userMarker;
         let nearbyMarkers = [];
@@ -141,6 +147,7 @@
                     users.forEach(user => {
                         // Draw privacy zone (colored circle - 2km radius)
                         // NO PIN/MARKER - ONLY PRIVACY ZONE FOR PRIVACY PROTECTION
+                        console.log('Processing user:', user.username, '- Drawing privacy zone only (NO MARKER)');
                         if (user.privacy_zone) {
                             const color = user.privacy_zone.color;
                             const circle = L.circle(
@@ -164,6 +171,7 @@
                             `);
 
                             privacyCircles.push(circle);
+                            console.log('✅ Privacy zone added for', user.username, '- NO MARKER CREATED');
                         }
                     });
                     alert(`Found ${users.length} nearby users within ${searchRangeKm} km!`);
