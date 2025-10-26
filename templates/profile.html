@@ -7,22 +7,22 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body class="bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+<body class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 min-h-screen text-white">
     <!-- Navigation -->
-    <nav class="bg-white shadow-lg sticky top-0 z-50">
+    <nav class="bg-slate-900/80 backdrop-blur-md shadow-lg sticky top-0 z-50 border-b border-slate-700">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
-                <a href="/" class="text-3xl font-bold bg-gradient-to-r from-yellow-400 to-yellow-600 bg-clip-text text-transparent">
+                <a href="/" class="text-3xl font-bold bg-gradient-to-r from-yellow-400 to-yellow-600 bg-clip-text text-transparent hover:from-yellow-300 hover:to-yellow-500 transition">
                     🌍 Pingo
                 </a>
                 <div class="flex items-center space-x-4">
-                    <a href="/map" class="text-gray-700 hover:text-yellow-600 transition font-medium">
+                    <a href="/map" class="text-slate-300 hover:text-yellow-400 transition font-medium">
                         <i class="fas fa-map mr-2"></i>Map
                     </a>
-                    <a href="/forum" class="text-gray-700 hover:text-yellow-600 transition font-medium">
+                    <a href="/forum" class="text-slate-300 hover:text-yellow-400 transition font-medium">
                         <i class="fas fa-comments mr-2"></i>Forum
                     </a>
-                    <a href="/logout" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition font-medium">
+                    <a href="/logout" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition font-medium">
                         <i class="fas fa-sign-out-alt mr-2"></i>Logout
                     </a>
                 </div>
@@ -32,7 +32,7 @@
 
     <div class="py-12 px-4 sm:px-6 lg:px-8">
         <div class="max-w-4xl mx-auto">
-            <div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <div class="bg-slate-800/50 backdrop-blur-xl rounded-3xl shadow-2xl overflow-hidden border border-slate-700/50">
                 <!-- Header Background -->
                 <div class="h-32 bg-gradient-to-r from-yellow-400 to-yellow-600"></div>
 
@@ -40,13 +40,13 @@
                 <div class="px-8 pb-8">
                     <div class="flex flex-col md:flex-row md:items-end md:space-x-6 -mt-16 mb-8">
                         <!-- Avatar -->
-                        <div class="w-32 h-32 bg-gradient-to-br from-yellow-300 to-yellow-500 rounded-full border-4 border-white shadow-lg flex items-center justify-center text-6xl">
+                        <div class="w-32 h-32 bg-gradient-to-br from-yellow-300 to-yellow-500 rounded-full border-4 border-slate-800 shadow-lg flex items-center justify-center text-6xl">
                             {% if user.user_type == 'business' %}🏪{% else %}👤{% endif %}
                         </div>
                         <!-- User Info -->
                         <div class="mt-4 md:mt-0 flex-1">
-                            <h1 class="text-4xl font-bold text-gray-900">{{ user.username }}</h1>
-                            <p class="text-gray-600 text-lg">
+                            <h1 class="text-4xl font-bold text-white">{{ user.username }}</h1>
+                            <p class="text-slate-300 text-lg">
                                 {% if user.user_type == 'business' %}
                                     <i class="fas fa-store mr-2"></i>{{ user.business_name or 'Business' }}
                                 {% else %}
@@ -63,12 +63,12 @@
                                         {% endif %}
                                     {% endfor %}
                                 </div>
-                                <span class="text-gray-600">{{ user.rating }}/5.0</span>
+                                <span class="text-slate-400">{{ user.rating }}/5.0</span>
                             </div>
                         </div>
                         <!-- Edit Button -->
                         {% if session.get('user_id') == user.id %}
-                            <a href="/edit-profile" class="bg-yellow-400 hover:bg-yellow-500 text-black font-bold py-3 px-6 rounded-lg transition flex items-center space-x-2">
+                            <a href="/edit-profile" class="bg-gradient-to-r from-yellow-400 to-yellow-500 hover:from-yellow-300 hover:to-yellow-400 text-slate-900 font-bold py-3 px-6 rounded-xl transition flex items-center space-x-2 shadow-lg">
                                 <i class="fas fa-edit"></i>
                                 <span>Edit Profile</span>
                             </a>
@@ -77,30 +77,30 @@
 
                     <!-- Bio Section -->
                     <div class="mb-8">
-                        <h2 class="text-2xl font-bold text-gray-900 mb-4">
-                            <i class="fas fa-pen mr-2 text-yellow-500"></i>About
+                        <h2 class="text-2xl font-bold text-white mb-4">
+                            <i class="fas fa-pen mr-2 text-yellow-400"></i>About
                         </h2>
-                        <p class="text-gray-700 text-lg leading-relaxed">{{ user.bio or 'No bio provided yet.' }}</p>
+                        <p class="text-slate-300 text-lg leading-relaxed">{{ user.bio or 'No bio provided yet.' }}</p>
                     </div>
 
                     <!-- Location Section -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div class="bg-blue-50 p-6 rounded-lg">
-                            <h3 class="text-lg font-bold text-gray-900 mb-3">
-                                <i class="fas fa-map-pin mr-2 text-blue-500"></i>Location
+                        <div class="bg-blue-500/10 border border-blue-500/30 p-6 rounded-xl backdrop-blur-sm">
+                            <h3 class="text-lg font-bold text-white mb-3">
+                                <i class="fas fa-map-pin mr-2 text-blue-400"></i>Location
                             </h3>
-                            <p class="text-gray-700">
+                            <p class="text-slate-300">
                                 <strong>Latitude:</strong> {{ user.latitude }}<br>
                                 <strong>Longitude:</strong> {{ user.longitude }}
                             </p>
                         </div>
 
                         {% if user.user_type == 'business' %}
-                            <div class="bg-green-50 p-6 rounded-lg">
-                                <h3 class="text-lg font-bold text-gray-900 mb-3">
-                                    <i class="fas fa-briefcase mr-2 text-green-500"></i>Business Info
+                            <div class="bg-green-500/10 border border-green-500/30 p-6 rounded-xl backdrop-blur-sm">
+                                <h3 class="text-lg font-bold text-white mb-3">
+                                    <i class="fas fa-briefcase mr-2 text-green-400"></i>Business Info
                                 </h3>
-                                <p class="text-gray-700">
+                                <p class="text-slate-300">
                                     <strong>Category:</strong> {{ user.business_category or 'Not specified' }}
                                 </p>
                             </div>
@@ -108,18 +108,18 @@
                     </div>
 
                     <!-- Contact Section -->
-                    <div class="mt-8 pt-8 border-t border-gray-200">
-                        <h3 class="text-lg font-bold text-gray-900 mb-4">
-                            <i class="fas fa-envelope mr-2 text-yellow-500"></i>Contact
+                    <div class="mt-8 pt-8 border-t border-slate-700">
+                        <h3 class="text-lg font-bold text-white mb-4">
+                            <i class="fas fa-envelope mr-2 text-yellow-400"></i>Contact
                         </h3>
-                        <p class="text-gray-700">{{ user.email }}</p>
+                        <p class="text-slate-300">{{ user.email }}</p>
                     </div>
                 </div>
             </div>
 
             <!-- Back Button -->
             <div class="mt-8 text-center">
-                <a href="/" class="inline-block text-gray-600 hover:text-gray-900 transition">
+                <a href="/" class="inline-block text-slate-400 hover:text-slate-200 transition">
                     <i class="fas fa-arrow-left mr-2"></i>Back to Home
                 </a>
             </div>
