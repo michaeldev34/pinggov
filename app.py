@@ -83,18 +83,20 @@ MOCK_USERS = [
     {'id': '5', 'username': 'pizza_place', 'email': 'info@pizzaplace.com', 'password': hash_password('business123'), 'user_type': 'business', 'latitude': 40.7505, 'longitude': -73.9934, 'business_name': 'Pizza Palace', 'business_category': 'Restaurant', 'bio': 'Authentic Italian pizza', 'rating': 4.6}
 ]
 
-MOCK_POSTS = []  # Will be populated after MOCK_USERS is defined
-MOCK_MESSAGES = []  # Messages between users
-MOCK_LIKES = []  # User likes for discovery
-MOCK_REVIEWS = []  # Business reviews
-MOCK_CHECK_INS = []  # Check-ins at businesses
-MOCK_NOTIFICATIONS = []  # User notifications
-MOCK_CONNECTIONS = []  # User connections
+# Initialize all mock data in one place
+MOCK_POSTS = []
+MOCK_MESSAGES = []
+MOCK_LIKES = []
+MOCK_REVIEWS = []
+MOCK_CHECK_INS = []
+MOCK_NOTIFICATIONS = []
+MOCK_CONNECTIONS = []
 
-# Initialize MOCK_POSTS with proper user relationships
-def init_mock_posts():
-    """Initialize mock posts with user data"""
-    global MOCK_POSTS
+def init_mock_data():
+    """Initialize all mock data - centralized initialization"""
+    global MOCK_POSTS, MOCK_MESSAGES, MOCK_LIKES, MOCK_REVIEWS, MOCK_CHECK_INS, MOCK_NOTIFICATIONS, MOCK_CONNECTIONS
+
+    # Initialize posts
     MOCK_POSTS = [
         {
             'id': '1',
@@ -115,6 +117,14 @@ def init_mock_posts():
             'users': {'username': 'sarah_manhattan', 'user_type': 'person'}
         }
     ]
+
+    # Initialize other mock data structures (empty by default)
+    MOCK_MESSAGES = []
+    MOCK_LIKES = []
+    MOCK_REVIEWS = []
+    MOCK_CHECK_INS = []
+    MOCK_NOTIFICATIONS = []
+    MOCK_CONNECTIONS = []
 
 # Helper functions for database operations
 def create_user(username, email, password, user_type, latitude=None, longitude=None, bio=None, business_name=None, business_category=None):
@@ -330,6 +340,46 @@ def is_within_range(user_lat, user_lng, target_lat, target_lng, range_km=5):
     """Check if target is within range of user"""
     distance = calculate_distance(user_lat, user_lng, target_lat, target_lng)
     return distance <= range_km
+
+# ============================================================================
+# HELPER FUNCTIONS - Reduce code duplication
+# ============================================================================
+
+def search_users(query):
+    """Search users by username or bio"""
+    results = []
+    for user in MOCK_USERS:
+        if query in user['username'].lower() or query in user.get('bio', '').lower():
+            results.append({
+                'type': 'user',
+                'id': user['id'],
+                'name': user['username'],
+                'description': user.get('bio', '')
+            })
+    return results
+
+def search_businesses(query):
+    """Search businesses by name or category"""
+    results = []
+    for user in MOCK_USERS:
+        if user['user_type'] == 'business':
+            if query in user.get('business_name', '').lower() or query in user.get('business_category', '').lower():
+                results.append({
+                    'type': 'business',
+                    'id': user['id'],
+                    'name': user.get('business_name', ''),
+                    'description': user.get('business_category', '')
+                })
+    return results
+
+def filter_users_by_distance(users, user_lat, user_lng, range_km=5):
+    """Filter users by distance from current user"""
+    filtered = []
+    for user in users:
+        if is_within_range(user_lat, user_lng, user['latitude'], user['longitude'], range_km):
+            filtered.append(user)
+    return filtered
+
 # Routes
 @app.route('/health')
 def health():
@@ -1015,35 +1065,14 @@ def mark_notification_read(notification_id):
 @app.route('/api/search')
 @require_login
 def search():
-    """Search users and businesses"""
+    """Search users and businesses - OPTIMIZED"""
     try:
         query = request.args.get('q', '').lower()
         if not query:
             return jsonify([])
 
-        results = []
-
-        # Search users
-        for user in MOCK_USERS:
-            if query in user['username'].lower() or query in user.get('bio', '').lower():
-                results.append({
-                    'type': 'user',
-                    'id': user['id'],
-                    'name': user['username'],
-                    'description': user.get('bio', '')
-                })
-
-        # Search businesses
-        for user in MOCK_USERS:
-            if user['user_type'] == 'business':
-                if query in user.get('business_name', '').lower() or query in user.get('business_category', '').lower():
-                    results.append({
-                        'type': 'business',
-                        'id': user['id'],
-                        'name': user.get('business_name', ''),
-                        'description': user.get('business_category', '')
-                    })
-
+        # Use helper functions to reduce duplication
+        results = search_users(query) + search_businesses(query)
         return jsonify(results)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
@@ -1251,13 +1280,8 @@ def init_database():
 # 🚀 SUPABASE VERSION - NO DATABASE INITIALIZATION NEEDED!
 # Supabase handles everything automatically!
 
-# Initialize mock posts
-def init_app():
-    """Initialize app with mock data"""
-    init_mock_posts()
-
-# Call initialization
-init_app()
+# Initialize all mock data
+init_mock_data()
 
 # For Vercel deployment - this is the entry point
 def handler(request):
