@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Business Profile - Pingo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gray-50">
+    <nav class="bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-blue-600">🏪 Edit Business Profile</h1>
+            <a href="/profile/{{ session.user_id }}" class="text-gray-600 hover:text-blue-600">← Back</a>
+        </div>
+    </nav>
+
+    <div class="max-w-2xl mx-auto px-4 py-8">
+        <div class="bg-white rounded-lg shadow-md p-8">
+            <form method="POST" class="space-y-6">
+                <!-- Business Name -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Business Name</label>
+                    <input 
+                        type="text" 
+                        name="business_name" 
+                        value="{{ business.business_name or '' }}" 
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        required
+                    >
+                </div>
+
+                <!-- Business Category -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Category</label>
+                    <select name="business_category" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        <option value="">Select a category...</option>
+                        <option value="Restaurant" {% if business.business_category == 'Restaurant' %}selected{% endif %}>🍽️ Restaurant</option>
+                        <option value="Cafe" {% if business.business_category == 'Cafe' %}selected{% endif %}>☕ Cafe</option>
+                        <option value="Bar" {% if business.business_category == 'Bar' %}selected{% endif %}>🍺 Bar</option>
+                        <option value="Gym" {% if business.business_category == 'Gym' %}selected{% endif %}>💪 Gym</option>
+                        <option value="Shop" {% if business.business_category == 'Shop' %}selected{% endif %}>🛍️ Shop</option>
+                        <option value="Hotel" {% if business.business_category == 'Hotel' %}selected{% endif %}>🏨 Hotel</option>
+                        <option value="Entertainment" {% if business.business_category == 'Entertainment' %}selected{% endif %}>🎬 Entertainment</option>
+                        <option value="Other" {% if business.business_category == 'Other' %}selected{% endif %}>📍 Other</option>
+                    </select>
+                </div>
+
+                <!-- Bio/Description -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Description</label>
+                    <textarea 
+                        name="bio" 
+                        rows="5" 
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Tell customers about your business..."
+                    >{{ business.bio or '' }}</textarea>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="flex gap-4">
+                    <button 
+                        type="submit" 
+                        class="flex-1 bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition font-semibold"
+                    >
+                        <i class="fas fa-save"></i> Save Changes
+                    </button>
+                    <a 
+                        href="/profile/{{ session.user_id }}" 
+                        class="flex-1 bg-gray-400 text-white px-6 py-3 rounded-lg hover:bg-gray-500 transition font-semibold text-center"
+                    >
+                        <i class="fas fa-times"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
+

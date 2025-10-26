@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messages - Pingo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gray-50">
+    <nav class="bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-blue-600">💬 Pingo Messages</h1>
+            <div class="space-x-4">
+                <a href="/" class="text-gray-600 hover:text-blue-600">Home</a>
+                <a href="/map" class="text-gray-600 hover:text-blue-600">Map</a>
+                <a href="/discover" class="text-gray-600 hover:text-blue-600">Discover</a>
+                <a href="/profile/{{ session.user_id }}" class="text-gray-600 hover:text-blue-600">Profile</a>
+                <a href="/logout" class="text-red-600 hover:text-red-800">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Conversations List -->
+            <div class="md:col-span-1 bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-bold mb-4">Conversations</h2>
+                {% if conversations %}
+                    <div class="space-y-2">
+                        {% for user in conversations %}
+                            <a href="/chat/{{ user.id }}" class="block p-3 bg-blue-50 hover:bg-blue-100 rounded-lg transition">
+                                <div class="font-semibold text-gray-900">{{ user.username }}</div>
+                                <div class="text-sm text-gray-600">{{ user.bio }}</div>
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-gray-500">No conversations yet. Start by discovering nearby users!</p>
+                {% endif %}
+            </div>
+
+            <!-- Chat Area -->
+            <div class="md:col-span-2 bg-white rounded-lg shadow-md p-6">
+                <div class="text-center text-gray-500 py-12">
+                    <i class="fas fa-comments text-4xl mb-4"></i>
+                    <p>Select a conversation to start messaging</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+

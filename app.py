@@ -84,6 +84,12 @@ MOCK_USERS = [
 ]
 
 MOCK_POSTS = []  # Will be populated after MOCK_USERS is defined
+MOCK_MESSAGES = []  # Messages between users
+MOCK_LIKES = []  # User likes for discovery
+MOCK_REVIEWS = []  # Business reviews
+MOCK_CHECK_INS = []  # Check-ins at businesses
+MOCK_NOTIFICATIONS = []  # User notifications
+MOCK_CONNECTIONS = []  # User connections
 
 # Initialize MOCK_POSTS with proper user relationships
 def init_mock_posts():
@@ -420,6 +426,150 @@ def forum():
 
     return render_template('forum.html', posts=nearby_posts)
 
+# ============================================================================
+# 💬 MESSAGING ROUTES
+# ============================================================================
+
+@app.route('/messages')
+@require_login
+def messages():
+    """Messages page"""
+    user_id = session.get('user_id')
+    # Get all users this user has messaged
+    messaged_users = set()
+    for msg in MOCK_MESSAGES:
+        if msg['sender_id'] == user_id:
+            messaged_users.add(msg['receiver_id'])
+        elif msg['receiver_id'] == user_id:
+            messaged_users.add(msg['sender_id'])
+
+    # Get user details for each messaged user
+    conversations = []
+    for other_user_id in messaged_users:
+        other_user = next((u for u in MOCK_USERS if u['id'] == other_user_id), None)
+        if other_user:
+            conversations.append(other_user)
+
+    return render_template('messages.html', conversations=conversations)
+
+@app.route('/chat/<other_user_id>')
+@require_login
+def chat(other_user_id):
+    """Chat with specific user"""
+    other_user = next((u for u in MOCK_USERS if u['id'] == other_user_id), None)
+    if not other_user:
+        flash('User not found')
+        return redirect(url_for('messages'))
+
+    return render_template('chat.html', other_user=other_user)
+
+# ============================================================================
+# ❤️ DISCOVERY ROUTES (Tinder-like)
+# ============================================================================
+
+@app.route('/discover')
+@require_login
+def discover():
+    """Discovery page (Tinder-like)"""
+    return render_template('discover.html')
+
+@app.route('/matches')
+@require_login
+def matches():
+    """View matches"""
+    return render_template('matches.html')
+
+# ============================================================================
+# ⭐ BUSINESS PROFILE ROUTES
+# ============================================================================
+
+@app.route('/business/<business_id>')
+@require_login
+def business_profile(business_id):
+    """Business profile page"""
+    business = next((u for u in MOCK_USERS if u['id'] == business_id and u['user_type'] == 'business'), None)
+    if not business:
+        flash('Business not found')
+        return redirect(url_for('map'))
+
+    # Get reviews for this business
+    reviews = [r for r in MOCK_REVIEWS if r['business_id'] == business_id]
+    avg_rating = sum(r['rating'] for r in reviews) / len(reviews) if reviews else 0
+
+    # Get check-ins
+    check_ins = [c for c in MOCK_CHECK_INS if c['business_id'] == business_id]
+
+    return render_template('business_profile.html', business=business, reviews=reviews,
+                         avg_rating=avg_rating, check_in_count=len(check_ins))
+
+@app.route('/edit-business', methods=['GET', 'POST'])
+@require_login
+def edit_business():
+    """Edit business profile"""
+    user_id = session.get('user_id')
+    user = next((u for u in MOCK_USERS if u['id'] == user_id), None)
+
+    if not user or user['user_type'] != 'business':
+        flash('Only businesses can edit business profiles')
+        return redirect(url_for('profile', user_id=user_id))
+
+    if request.method == 'POST':
+        user['business_name'] = request.form.get('business_name', user['business_name'])
+        user['business_category'] = request.form.get('business_category', user['business_category'])
+        user['bio'] = request.form.get('bio', user['bio'])
+        flash('Business profile updated!')
+        return redirect(url_for('business_profile', business_id=user_id))
+
+    return render_template('edit_business.html', business=user)
+
+# ============================================================================
+# 🔍 SEARCH & FILTER ROUTES
+# ============================================================================
+
+@app.route('/search')
+@require_login
+def search_page():
+    """Search page"""
+    query = request.args.get('q', '')
+    results = []
+
+    if query:
+        query_lower = query.lower()
+        # Search users
+        for user in MOCK_USERS:
+            if query_lower in user['username'].lower() or query_lower in user.get('bio', '').lower():
+                results.append({
+                    'type': 'user',
+                    'id': user['id'],
+                    'name': user['username'],
+                    'description': user.get('bio', '')
+                })
+
+        # Search businesses
+        for user in MOCK_USERS:
+            if user['user_type'] == 'business':
+                if query_lower in user.get('business_name', '').lower() or query_lower in user.get('business_category', '').lower():
+                    results.append({
+                        'type': 'business',
+                        'id': user['id'],
+                        'name': user.get('business_name', ''),
+                        'description': user.get('business_category', '')
+                    })
+
+    return render_template('search.html', results=results, query=query)
+
+# ============================================================================
+# 🔔 NOTIFICATIONS ROUTES
+# ============================================================================
+
+@app.route('/notifications')
+@require_login
+def notifications_page():
+    """Notifications page"""
+    user_id = session.get('user_id')
+    notifications = [n for n in MOCK_NOTIFICATIONS if n['user_id'] == user_id]
+    return render_template('notifications.html', notifications=notifications)
+
 @app.route('/profile/<user_id>')
 @require_login
 def profile(user_id):
@@ -584,6 +734,330 @@ def api_nearby_businesses():
                 businesses_filtered.append(business_data)
 
         return jsonify(businesses_filtered)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# ============================================================================
+# 💬 MESSAGING ENDPOINTS
+# ============================================================================
+
+@app.route('/api/send-message', methods=['POST'])
+@require_login
+def send_message():
+    """Send a message to another user"""
+    try:
+        data = request.json
+        receiver_id = data.get('receiver_id')
+        message_text = data.get('message')
+
+        if not receiver_id or not message_text:
+            return jsonify({'error': 'Missing receiver_id or message'}), 400
+
+        sender_id = session.get('user_id')
+        message_data = {
+            'id': str(uuid.uuid4()),
+            'sender_id': sender_id,
+            'receiver_id': receiver_id,
+            'message': message_text,
+            'read': False,
+            'created_at': datetime.utcnow().isoformat()
+        }
+        MOCK_MESSAGES.append(message_data)
+        return jsonify(message_data), 201
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/messages/<user_id>')
+@require_login
+def get_messages(user_id):
+    """Get all messages for a user"""
+    try:
+        current_user_id = session.get('user_id')
+        messages = [m for m in MOCK_MESSAGES if
+                   (m['sender_id'] == current_user_id and m['receiver_id'] == user_id) or
+                   (m['sender_id'] == user_id and m['receiver_id'] == current_user_id)]
+        return jsonify(sorted(messages, key=lambda x: x['created_at'], reverse=True))
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/conversation/<other_user_id>')
+@require_login
+def get_conversation(other_user_id):
+    """Get conversation history with specific user"""
+    try:
+        current_user_id = session.get('user_id')
+        messages = [m for m in MOCK_MESSAGES if
+                   (m['sender_id'] == current_user_id and m['receiver_id'] == other_user_id) or
+                   (m['sender_id'] == other_user_id and m['receiver_id'] == current_user_id)]
+        return jsonify(sorted(messages, key=lambda x: x['created_at']))
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# ============================================================================
+# ❤️ DISCOVERY ENDPOINTS (Tinder-like)
+# ============================================================================
+
+@app.route('/api/discover')
+@require_login
+def api_discover():
+    """Get nearby users for discovery (Tinder-like)"""
+    try:
+        current_user_id = session.get('user_id')
+        current_user = get_current_user()
+
+        if not current_user:
+            return jsonify({'error': 'User not found'}), 404
+
+        # Get all users except current user
+        available_users = [u for u in MOCK_USERS if u['id'] != current_user_id and u['user_type'] == 'person']
+
+        # Filter by distance (5km)
+        nearby = []
+        for user in available_users:
+            if is_within_range(current_user['latitude'], current_user['longitude'],
+                             user['latitude'], user['longitude'], range_km=5):
+                # Check if already liked or passed
+                already_liked = any(l['user_id'] == current_user_id and l['liked_user_id'] == user['id']
+                                   for l in MOCK_LIKES)
+                if not already_liked:
+                    nearby.append({
+                        'id': user['id'],
+                        'username': user['username'],
+                        'bio': user['bio'],
+                        'rating': user['rating'],
+                        'distance_km': round(geodesic((current_user['latitude'], current_user['longitude']),
+                                                     (user['latitude'], user['longitude'])).km, 1)
+                    })
+
+        return jsonify(nearby[:10])  # Return top 10
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/like/<user_id>', methods=['POST'])
+@require_login
+def like_user(user_id):
+    """Like a user"""
+    try:
+        current_user_id = session.get('user_id')
+
+        # Add like
+        like_data = {
+            'id': str(uuid.uuid4()),
+            'user_id': current_user_id,
+            'liked_user_id': user_id,
+            'created_at': datetime.utcnow().isoformat()
+        }
+        MOCK_LIKES.append(like_data)
+
+        # Check for mutual match
+        mutual_like = any(l['user_id'] == user_id and l['liked_user_id'] == current_user_id
+                         for l in MOCK_LIKES)
+
+        return jsonify({'liked': True, 'mutual_match': mutual_like}), 201
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/pass/<user_id>', methods=['POST'])
+@require_login
+def pass_user(user_id):
+    """Pass on a user"""
+    try:
+        # Just return success - we don't track passes
+        return jsonify({'passed': True}), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/matches')
+@require_login
+def get_matches():
+    """Get mutual matches"""
+    try:
+        current_user_id = session.get('user_id')
+
+        # Find mutual likes
+        my_likes = [l['liked_user_id'] for l in MOCK_LIKES if l['user_id'] == current_user_id]
+        matches = [l['user_id'] for l in MOCK_LIKES if l['liked_user_id'] == current_user_id and l['user_id'] in my_likes]
+
+        # Get match details
+        match_users = [u for u in MOCK_USERS if u['id'] in matches]
+        return jsonify([{'id': u['id'], 'username': u['username'], 'bio': u['bio']} for u in match_users])
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# ============================================================================
+# ⭐ REVIEWS & RATINGS ENDPOINTS
+# ============================================================================
+
+@app.route('/api/review', methods=['POST'])
+@require_login
+def create_review():
+    """Create a review for a business"""
+    try:
+        data = request.json
+        business_id = data.get('business_id')
+        rating = data.get('rating')
+        comment = data.get('comment')
+
+        if not business_id or not rating or not comment:
+            return jsonify({'error': 'Missing required fields'}), 400
+
+        reviewer_id = session.get('user_id')
+        review_data = {
+            'id': str(uuid.uuid4()),
+            'reviewer_id': reviewer_id,
+            'business_id': business_id,
+            'rating': int(rating),
+            'comment': comment,
+            'created_at': datetime.utcnow().isoformat()
+        }
+        MOCK_REVIEWS.append(review_data)
+        return jsonify(review_data), 201
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/reviews/<business_id>')
+@require_login
+def get_reviews(business_id):
+    """Get all reviews for a business"""
+    try:
+        reviews = [r for r in MOCK_REVIEWS if r['business_id'] == business_id]
+        return jsonify(sorted(reviews, key=lambda x: x['created_at'], reverse=True))
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# ============================================================================
+# ✅ CHECK-IN ENDPOINTS
+# ============================================================================
+
+@app.route('/api/check-in/<business_id>', methods=['POST'])
+@require_login
+def check_in(business_id):
+    """Check in at a business"""
+    try:
+        user_id = session.get('user_id')
+        check_in_data = {
+            'id': str(uuid.uuid4()),
+            'user_id': user_id,
+            'business_id': business_id,
+            'created_at': datetime.utcnow().isoformat()
+        }
+        MOCK_CHECK_INS.append(check_in_data)
+        return jsonify(check_in_data), 201
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/check-ins/<business_id>')
+@require_login
+def get_check_ins(business_id):
+    """Get recent check-ins at a business"""
+    try:
+        check_ins = [c for c in MOCK_CHECK_INS if c['business_id'] == business_id]
+        return jsonify(sorted(check_ins, key=lambda x: x['created_at'], reverse=True)[:20])
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# ============================================================================
+# 🔔 NOTIFICATIONS ENDPOINTS
+# ============================================================================
+
+@app.route('/api/notifications')
+@require_login
+def get_notifications():
+    """Get user notifications"""
+    try:
+        user_id = session.get('user_id')
+        notifications = [n for n in MOCK_NOTIFICATIONS if n['user_id'] == user_id]
+        return jsonify(sorted(notifications, key=lambda x: x['created_at'], reverse=True))
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/notification/<notification_id>/read', methods=['PUT'])
+@require_login
+def mark_notification_read(notification_id):
+    """Mark notification as read"""
+    try:
+        for n in MOCK_NOTIFICATIONS:
+            if n['id'] == notification_id:
+                n['read'] = True
+                return jsonify(n)
+        return jsonify({'error': 'Notification not found'}), 404
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# ============================================================================
+# 🔍 SEARCH & FILTER ENDPOINTS
+# ============================================================================
+
+@app.route('/api/search')
+@require_login
+def search():
+    """Search users and businesses"""
+    try:
+        query = request.args.get('q', '').lower()
+        if not query:
+            return jsonify([])
+
+        results = []
+
+        # Search users
+        for user in MOCK_USERS:
+            if query in user['username'].lower() or query in user.get('bio', '').lower():
+                results.append({
+                    'type': 'user',
+                    'id': user['id'],
+                    'name': user['username'],
+                    'description': user.get('bio', '')
+                })
+
+        # Search businesses
+        for user in MOCK_USERS:
+            if user['user_type'] == 'business':
+                if query in user.get('business_name', '').lower() or query in user.get('business_category', '').lower():
+                    results.append({
+                        'type': 'business',
+                        'id': user['id'],
+                        'name': user.get('business_name', ''),
+                        'description': user.get('business_category', '')
+                    })
+
+        return jsonify(results)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/filter')
+@require_login
+def filter_results():
+    """Filter businesses by category, rating, distance"""
+    try:
+        current_user = get_current_user()
+        category = request.args.get('category', '').lower()
+        min_rating = float(request.args.get('rating', 0))
+        distance_km = float(request.args.get('distance', 5))
+
+        results = []
+        for user in MOCK_USERS:
+            if user['user_type'] == 'business':
+                # Check category
+                if category and category not in user.get('business_category', '').lower():
+                    continue
+                # Check rating
+                if user.get('rating', 0) < min_rating:
+                    continue
+                # Check distance
+                if not is_within_range(current_user['latitude'], current_user['longitude'],
+                                      user['latitude'], user['longitude'], range_km=distance_km):
+                    continue
+
+                results.append({
+                    'id': user['id'],
+                    'name': user.get('business_name', ''),
+                    'category': user.get('business_category', ''),
+                    'rating': user.get('rating', 0),
+                    'distance_km': round(geodesic((current_user['latitude'], current_user['longitude']),
+                                                 (user['latitude'], user['longitude'])).km, 1)
+                })
+
+        return jsonify(results)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 

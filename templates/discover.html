@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discover - Pingo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-pink-50">
+    <nav class="bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-blue-600">❤️ Pingo Discover</h1>
+            <div class="space-x-4">
+                <a href="/" class="text-gray-600 hover:text-blue-600">Home</a>
+                <a href="/map" class="text-gray-600 hover:text-blue-600">Map</a>
+                <a href="/messages" class="text-gray-600 hover:text-blue-600">Messages</a>
+                <a href="/matches" class="text-gray-600 hover:text-blue-600">Matches</a>
+                <a href="/profile/{{ session.user_id }}" class="text-gray-600 hover:text-blue-600">Profile</a>
+                <a href="/logout" class="text-red-600 hover:text-red-800">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-2xl mx-auto px-4 py-12">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-bold text-gray-900 mb-2">Discover Nearby People</h2>
+            <p class="text-gray-600">Swipe to like or pass on nearby users</p>
+        </div>
+
+        <!-- Card Stack -->
+        <div class="relative h-96 mb-8">
+            <div id="cardStack" class="relative w-full h-full">
+                <!-- Cards will be loaded here -->
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex justify-center gap-8 mb-8">
+            <button id="passBtn" class="bg-red-500 hover:bg-red-600 text-white rounded-full p-4 transition transform hover:scale-110">
+                <i class="fas fa-times text-2xl"></i>
+            </button>
+            <button id="likeBtn" class="bg-pink-500 hover:bg-pink-600 text-white rounded-full p-4 transition transform hover:scale-110">
+                <i class="fas fa-heart text-2xl"></i>
+            </button>
+        </div>
+
+        <!-- Stats -->
+        <div class="bg-white rounded-lg shadow-md p-6 text-center">
+            <p class="text-gray-600">
+                <span id="userCount">0</span> people nearby • 
+                <a href="/matches" class="text-blue-600 hover:underline">View your matches</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let currentUsers = [];
+        let currentIndex = 0;
+
+        async function loadUsers() {
+            try {
+                const response = await fetch('/api/discover');
+                currentUsers = await response.json();
+                document.getElementById('userCount').textContent = currentUsers.length;
+                renderCard();
+            } catch (error) {
+                console.error('Error loading users:', error);
+            }
+        }
+
+        function renderCard() {
+            const cardStack = document.getElementById('cardStack');
+            cardStack.innerHTML = '';
+
+            if (currentIndex >= currentUsers.length) {
+                cardStack.innerHTML = `
+                    <div class="flex items-center justify-center h-full bg-white rounded-lg shadow-lg">
+                        <div class="text-center">
+                            <i class="fas fa-check-circle text-4xl text-green-500 mb-4"></i>
+                            <p class="text-gray-600">No more users nearby!</p>
+                            <button onclick="location.reload()" class="mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">
+                                Refresh
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const user = currentUsers[currentIndex];
+            const card = document.createElement('div');
+            card.className = 'absolute w-full h-full bg-white rounded-lg shadow-lg p-8 flex flex-col justify-between transition-all duration-300';
+            card.innerHTML = `
+                <div>
+                    <h3 class="text-3xl font-bold text-gray-900">${user.username}</h3>
+                    <p class="text-gray-600 mt-2">${user.bio}</p>
+                    <div class="mt-4 flex items-center gap-4">
+                        <div class="flex items-center">
+                            <i class="fas fa-star text-yellow-400"></i>
+                            <span class="ml-2 text-gray-700">${user.rating}</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-map-marker-alt text-red-500"></i>
+                            <span class="ml-2 text-gray-700">${user.distance_km} km away</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <p class="text-gray-500">Swipe left to pass or right to like</p>
+                </div>
+            `;
+            cardStack.appendChild(card);
+        }
+
+        document.getElementById('passBtn').addEventListener('click', async () => {
+            const user = currentUsers[currentIndex];
+            try {
+                await fetch(`/api/pass/${user.id}`, { method: 'POST' });
+                currentIndex++;
+                renderCard();
+            } catch (error) {
+                console.error('Error passing:', error);
+            }
+        });
+
+        document.getElementById('likeBtn').addEventListener('click', async () => {
+            const user = currentUsers[currentIndex];
+            try {
+                const response = await fetch(`/api/like/${user.id}`, { method: 'POST' });
+                const data = await response.json();
+                if (data.mutual_match) {
+                    alert(`🎉 It's a match with ${user.username}!`);
+                }
+                currentIndex++;
+                renderCard();
+            } catch (error) {
+                console.error('Error liking:', error);
+            }
+        });
+
+        loadUsers();
+    </script>
+</body>
+</html>
+

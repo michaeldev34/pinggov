@@ -263,17 +263,212 @@ class TestHealthCheck:
 
 class TestErrorHandling:
     """Test error handling"""
-
+    
     def test_404_error(self, client):
         """Test 404 error handling"""
         response = client.get('/nonexistent-page')
         assert response.status_code == 404
-
+    
     def test_invalid_user_id(self, auth_client):
         """Test accessing profile with invalid user ID"""
         response = auth_client.get('/profile/99999')
-        # May redirect or return 200 with error message
         assert response.status_code in [200, 302, 404]
+
+
+class TestMessaging:
+    """Test messaging functionality"""
+
+    def test_send_message(self, auth_client):
+        """Test sending a message"""
+        response = auth_client.post('/api/send-message', json={
+            'receiver_id': '2',
+            'message': 'Hello!'
+        })
+        assert response.status_code == 201
+        data = response.get_json()
+        assert data['message'] == 'Hello!'
+        assert data['sender_id'] == '1'
+        assert data['receiver_id'] == '2'
+
+    def test_get_messages(self, auth_client):
+        """Test getting messages"""
+        # Send a message first
+        auth_client.post('/api/send-message', json={
+            'receiver_id': '2',
+            'message': 'Test message'
+        })
+
+        response = auth_client.get('/api/messages/2')
+        assert response.status_code == 200
+        data = response.get_json()
+        assert isinstance(data, list)
+
+    def test_get_conversation(self, auth_client):
+        """Test getting conversation history"""
+        response = auth_client.get('/api/conversation/2')
+        assert response.status_code == 200
+        data = response.get_json()
+        assert isinstance(data, list)
+
+    def test_messages_page(self, auth_client):
+        """Test messages page"""
+        response = auth_client.get('/messages')
+        assert response.status_code == 200
+        assert b'Messages' in response.data or b'messages' in response.data
+
+    def test_chat_page(self, auth_client):
+        """Test chat page"""
+        response = auth_client.get('/chat/2')
+        assert response.status_code == 200
+
+
+class TestDiscovery:
+    """Test discovery (Tinder-like) functionality"""
+
+    def test_api_discover(self, auth_client):
+        """Test discovery API"""
+        response = auth_client.get('/api/discover')
+        assert response.status_code == 200
+        data = response.get_json()
+        assert isinstance(data, list)
+
+    def test_like_user(self, auth_client):
+        """Test liking a user"""
+        response = auth_client.post('/api/like/2')
+        assert response.status_code == 201
+        data = response.get_json()
+        assert 'liked' in data
+
+    def test_pass_user(self, auth_client):
+        """Test passing on a user"""
+        response = auth_client.post('/api/pass/2')
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data['passed'] == True
+
+    def test_get_matches(self, auth_client):
+        """Test getting matches"""
+        response = auth_client.get('/api/matches')
+        assert response.status_code == 200
+        data = response.get_json()
+        assert isinstance(data, list)
+
+    def test_discover_page(self, auth_client):
+        """Test discover page"""
+        response = auth_client.get('/discover')
+        assert response.status_code == 200
+        assert b'Discover' in response.data
+
+    def test_matches_page(self, auth_client):
+        """Test matches page"""
+        response = auth_client.get('/matches')
+        assert response.status_code == 200
+
+
+class TestReviews:
+    """Test reviews and ratings functionality"""
+
+    def test_create_review(self, auth_client):
+        """Test creating a review"""
+        response = auth_client.post('/api/review', json={
+            'business_id': '3',
+            'rating': 5,
+            'comment': 'Great place!'
+        })
+        assert response.status_code == 201
+        data = response.get_json()
+        assert data['rating'] == 5
+        assert data['comment'] == 'Great place!'
+
+    def test_get_reviews(self, auth_client):
+        """Test getting reviews for a business"""
+        # Create a review first
+        auth_client.post('/api/review', json={
+            'business_id': '3',
+            'rating': 4,
+            'comment': 'Good'
+        })
+
+        response = auth_client.get('/api/reviews/3')
+        assert response.status_code == 200
+        data = response.get_json()
+        assert isinstance(data, list)
+
+
+class TestCheckIns:
+    """Test check-in functionality"""
+
+    def test_check_in(self, auth_client):
+        """Test checking in at a business"""
+        response = auth_client.post('/api/check-in/3')
+        assert response.status_code == 201
+        data = response.get_json()
+        assert data['business_id'] == '3'
+
+    def test_get_check_ins(self, auth_client):
+        """Test getting check-ins at a business"""
+        # Check in first
+        auth_client.post('/api/check-in/3')
+
+        response = auth_client.get('/api/check-ins/3')
+        assert response.status_code == 200
+        data = response.get_json()
+        assert isinstance(data, list)
+
+
+class TestNotifications:
+    """Test notifications functionality"""
+
+    def test_get_notifications(self, auth_client):
+        """Test getting notifications"""
+        response = auth_client.get('/api/notifications')
+        assert response.status_code == 200
+        data = response.get_json()
+        assert isinstance(data, list)
+
+    def test_notifications_page(self, auth_client):
+        """Test notifications page"""
+        response = auth_client.get('/notifications')
+        assert response.status_code == 200
+
+
+class TestSearch:
+    """Test search and filter functionality"""
+
+    def test_search_api(self, auth_client):
+        """Test search API"""
+        response = auth_client.get('/api/search?q=john')
+        assert response.status_code == 200
+        data = response.get_json()
+        assert isinstance(data, list)
+
+    def test_filter_api(self, auth_client):
+        """Test filter API"""
+        response = auth_client.get('/api/filter?category=Restaurant&distance=5')
+        assert response.status_code == 200
+        data = response.get_json()
+        assert isinstance(data, list)
+
+    def test_search_page(self, auth_client):
+        """Test search page"""
+        response = auth_client.get('/search?q=test')
+        assert response.status_code == 200
+
+
+class TestBusinessProfiles:
+    """Test business profile functionality"""
+
+    def test_business_profile_page(self, auth_client):
+        """Test business profile page"""
+        response = auth_client.get('/business/3')
+        assert response.status_code == 200
+
+    def test_edit_business_page(self, auth_client):
+        """Test edit business page"""
+        # Test that edit-business page requires login
+        response = auth_client.get('/edit-business')
+        # Should redirect to login or show error
+        assert response.status_code in [200, 302, 403]
 
 
 if __name__ == '__main__':
