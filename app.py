@@ -294,9 +294,33 @@ def calculate_distance(lat1, lon1, lat2, lon2):
     return c * r
 
 def get_privacy_zone(latitude, longitude, radius_km=2, color=None):
-    """Get privacy zone (colored area) around a location - 2km default"""
+    """Get privacy zone (colored area) around a location - 2km default
+
+    IMPORTANT: Returns an APPROXIMATE center, not the exact location!
+    The center is randomized within the 2km radius to hide exact location.
+    """
+    import random
+
+    # Generate random offset within the privacy zone to hide exact location
+    # Random angle (0-360 degrees)
+    angle = random.uniform(0, 360)
+    # Random distance (0 to radius_km)
+    distance = random.uniform(0, radius_km)
+
+    # Convert to radians
+    import math
+    angle_rad = math.radians(angle)
+
+    # Calculate approximate center (offset from real location)
+    # Rough conversion: 1 degree latitude ≈ 111 km, 1 degree longitude ≈ 111 km * cos(latitude)
+    lat_offset = (distance / 111.0) * math.cos(angle_rad)
+    lng_offset = (distance / (111.0 * math.cos(math.radians(latitude)))) * math.sin(angle_rad)
+
+    approximate_lat = latitude + lat_offset
+    approximate_lng = longitude + lng_offset
+
     return {
-        'center': {'lat': latitude, 'lng': longitude},
+        'center': {'lat': approximate_lat, 'lng': approximate_lng},  # APPROXIMATE, not exact!
         'radius_km': radius_km,
         'radius_m': radius_km * 1000,
         'color': color or '#22c55e'
